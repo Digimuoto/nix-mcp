@@ -1,4 +1,7 @@
 node_modules/
 dist/
+.coverage/
+result
+result-*
 *.log
 .DS_Store

@@ -1,0 +1,2024 @@
+{
+  "protocolTarget": "2025-11-25",
+  "serverVersion": "2.0.0",
+  "instructions": "Start with workspace_inspect when the target is unknown. Use focused build/check/run/develop tools before command. Call discover for advanced operations; discovery never grants authority. Every execution returns a runId: use run_inspect for diagnostics and bounded logs. Deployment always requires deploy_plan followed by deploy_apply. Never replace a policy denial with raw shell execution.",
+  "tools": [
+    {
+      "name": "workspace_inspect",
+      "title": "Inspect Nix Workspace",
+      "description": "Start here in a Nix repository. Detect the flake, outputs, Nix version, deployment adapters, and the most useful next tool.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cwd": {
+            "description": "Working directory under an MCP workspace root.",
+            "type": "string"
+          },
+          "includeOutputs": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string"
+          },
+          "root": {
+            "type": "string"
+          },
+          "nixVersion": {
+            "type": "string"
+          },
+          "catalogSource": {
+            "type": "string",
+            "enum": [
+              "runtime",
+              "snapshot"
+            ]
+          },
+          "catalogWarning": {
+            "type": "string"
+          },
+          "hasFlake": {
+            "type": "boolean"
+          },
+          "hasLock": {
+            "type": "boolean"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "commonTargets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "outputs": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deploymentAdapters": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          },
+          "recommendedTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "inspectionRunId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "workspaceId",
+          "root",
+          "nixVersion",
+          "catalogSource",
+          "hasFlake",
+          "hasLock",
+          "systems",
+          "commonTargets",
+          "outputs",
+          "deploymentAdapters",
+          "recommendedTools",
+          "inspectionRunId"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "workspace.read",
+          "process.exec",
+          "store.write",
+          "network"
+        ]
+      }
+    },
+    {
+      "name": "discover",
+      "title": "Discover Nix Capability",
+      "description": "Find the best MCP tool or version-supported Nix operation for an intent. Use before command when no first-class tool fits.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 2
+          },
+          "limit": {
+            "default": 8,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "tool",
+                    "operation"
+                  ]
+                },
+                "description": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "effects": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "availability": {
+                  "type": "string"
+                },
+                "example": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "description",
+                "score",
+                "effects",
+                "availability"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "workflow": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tool": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tool",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "query",
+          "matches",
+          "workflow"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "workspace.read"
+        ]
+      }
+    },
+    {
+      "name": "build",
+      "title": "Build Nix Installables",
+      "description": "Build one or more packages, NixOS systems, checks, or store paths. Returns output paths and a durable run ID for diagnostics.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "installables": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dryRun": {
+            "default": false,
+            "type": "boolean"
+          },
+          "noLink": {
+            "default": true,
+            "type": "boolean"
+          },
+          "outLink": {
+            "type": "string"
+          },
+          "printOutPaths": {
+            "default": true,
+            "type": "boolean"
+          },
+          "json": {
+            "default": false,
+            "type": "boolean"
+          },
+          "rebuild": {
+            "default": false,
+            "type": "boolean"
+          },
+          "cwd": {
+            "description": "Working directory under an MCP workspace root.",
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "default": 1800,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "printBuildLogs": {
+            "default": true,
+            "type": "boolean"
+          },
+          "showTrace": {
+            "default": false,
+            "type": "boolean"
+          },
+          "offline": {
+            "default": false,
+            "type": "boolean"
+          },
+          "refresh": {
+            "default": false,
+            "type": "boolean"
+          },
+          "impure": {
+            "default": false,
+            "type": "boolean"
+          },
+          "acceptFlakeConfig": {
+            "default": false,
+            "type": "boolean"
+          },
+          "builders": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          },
+          "maxJobs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "const": "auto"
+              }
+            ]
+          },
+          "cores": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "overrideInputs": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "input": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "input",
+                "ref"
+              ]
+            }
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "denied"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "runId",
+          "status",
+          "summary",
+          "outputs",
+          "diagnostics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "optional"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "process.exec",
+          "store.write",
+          "network"
+        ]
+      }
+    },
+    {
+      "name": "check",
+      "title": "Check Nix Flake",
+      "description": "Validate flake outputs and checks. Prefer this for repository-wide quality gates; use build for one focused output.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "flakeRef": {
+            "default": ".",
+            "type": "string"
+          },
+          "noBuild": {
+            "default": false,
+            "type": "boolean"
+          },
+          "allSystems": {
+            "default": false,
+            "type": "boolean"
+          },
+          "keepGoing": {
+            "default": false,
+            "type": "boolean"
+          },
+          "cwd": {
+            "description": "Working directory under an MCP workspace root.",
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "default": 1800,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "printBuildLogs": {
+            "default": true,
+            "type": "boolean"
+          },
+          "showTrace": {
+            "default": false,
+            "type": "boolean"
+          },
+          "offline": {
+            "default": false,
+            "type": "boolean"
+          },
+          "refresh": {
+            "default": false,
+            "type": "boolean"
+          },
+          "impure": {
+            "default": false,
+            "type": "boolean"
+          },
+          "acceptFlakeConfig": {
+            "default": false,
+            "type": "boolean"
+          },
+          "builders": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          },
+          "maxJobs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "const": "auto"
+              }
+            ]
+          },
+          "cores": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "overrideInputs": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "input": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "input",
+                "ref"
+              ]
+            }
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "denied"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "runId",
+          "status",
+          "summary",
+          "outputs",
+          "diagnostics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "optional"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "process.exec",
+          "store.write",
+          "network"
+        ]
+      }
+    },
+    {
+      "name": "run",
+      "title": "Run Nix Application",
+      "description": "Run a flake application without installing it. Application arguments are passed as an array after --, never through a shell.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "installable": {
+            "type": "string",
+            "minLength": 1
+          },
+          "arguments": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "inputsFrom": {
+            "type": "string"
+          },
+          "cwd": {
+            "description": "Working directory under an MCP workspace root.",
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "default": 1800,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "printBuildLogs": {
+            "default": true,
+            "type": "boolean"
+          },
+          "showTrace": {
+            "default": false,
+            "type": "boolean"
+          },
+          "offline": {
+            "default": false,
+            "type": "boolean"
+          },
+          "refresh": {
+            "default": false,
+            "type": "boolean"
+          },
+          "impure": {
+            "default": false,
+            "type": "boolean"
+          },
+          "acceptFlakeConfig": {
+            "default": false,
+            "type": "boolean"
+          },
+          "builders": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          },
+          "maxJobs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "const": "auto"
+              }
+            ]
+          },
+          "cores": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "overrideInputs": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "input": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "input",
+                "ref"
+              ]
+            }
+          }
+        },
+        "required": [
+          "installable"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "denied"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "runId",
+          "status",
+          "summary",
+          "outputs",
+          "diagnostics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "process.exec",
+          "store.write",
+          "network"
+        ]
+      }
+    },
+    {
+      "name": "develop",
+      "title": "Run in Nix Development Shell",
+      "description": "Execute an argument-array command in a project dev shell. Use run for a flake app and build for a derivation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "installable": {
+            "default": ".",
+            "type": "string"
+          },
+          "command": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cwd": {
+            "description": "Working directory under an MCP workspace root.",
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "default": 1800,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "printBuildLogs": {
+            "default": true,
+            "type": "boolean"
+          },
+          "showTrace": {
+            "default": false,
+            "type": "boolean"
+          },
+          "offline": {
+            "default": false,
+            "type": "boolean"
+          },
+          "refresh": {
+            "default": false,
+            "type": "boolean"
+          },
+          "impure": {
+            "default": false,
+            "type": "boolean"
+          },
+          "acceptFlakeConfig": {
+            "default": false,
+            "type": "boolean"
+          },
+          "builders": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          },
+          "maxJobs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "const": "auto"
+              }
+            ]
+          },
+          "cores": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "overrideInputs": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "input": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "input",
+                "ref"
+              ]
+            }
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "denied"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "runId",
+          "status",
+          "summary",
+          "outputs",
+          "diagnostics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "process.exec",
+          "store.write",
+          "network"
+        ]
+      }
+    },
+    {
+      "name": "eval",
+      "title": "Evaluate Nix Value",
+      "description": "Inspect a Nix value without building its result. Supports flake attributes, expressions, files, typed function arguments, raw text, and JSON.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "installable": {
+            "type": "string"
+          },
+          "expression": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "json": {
+            "default": true,
+            "type": "boolean"
+          },
+          "raw": {
+            "default": false,
+            "type": "boolean"
+          },
+          "apply": {
+            "type": "string"
+          },
+          "arguments": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "stringArguments": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "cwd": {
+            "description": "Working directory under an MCP workspace root.",
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "default": 1800,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "printBuildLogs": {
+            "default": true,
+            "type": "boolean"
+          },
+          "showTrace": {
+            "default": false,
+            "type": "boolean"
+          },
+          "offline": {
+            "default": false,
+            "type": "boolean"
+          },
+          "refresh": {
+            "default": false,
+            "type": "boolean"
+          },
+          "impure": {
+            "default": false,
+            "type": "boolean"
+          },
+          "acceptFlakeConfig": {
+            "default": false,
+            "type": "boolean"
+          },
+          "builders": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          },
+          "maxJobs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "const": "auto"
+              }
+            ]
+          },
+          "cores": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "overrideInputs": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "input": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "input",
+                "ref"
+              ]
+            }
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "denied"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "runId",
+          "status",
+          "summary",
+          "outputs",
+          "diagnostics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "workspace.read",
+          "process.exec",
+          "store.write",
+          "network"
+        ]
+      }
+    },
+    {
+      "name": "syntax_check",
+      "title": "Check Nix Syntax",
+      "description": "Parse one or more Nix files without evaluating or building them. Uses nix-instantiate --parse for compatibility.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cwd": {
+            "description": "Working directory under an MCP workspace root.",
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "default": 1800,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "denied"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "runId",
+          "status",
+          "summary",
+          "outputs",
+          "diagnostics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "workspace.read",
+          "process.exec"
+        ]
+      }
+    },
+    {
+      "name": "search",
+      "title": "Search Nix Packages",
+      "description": "Search nixpkgs or another flake for packages. Use flake_inspect to list a project's complete output tree.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "flakeRef": {
+            "default": "nixpkgs",
+            "type": "string"
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1
+          },
+          "json": {
+            "default": true,
+            "type": "boolean"
+          },
+          "cwd": {
+            "description": "Working directory under an MCP workspace root.",
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "default": 1800,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "denied"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "runId",
+          "status",
+          "summary",
+          "outputs",
+          "diagnostics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "workspace.read",
+          "process.exec",
+          "store.write",
+          "network"
+        ]
+      }
+    },
+    {
+      "name": "flake_inspect",
+      "title": "Inspect Nix Flake",
+      "description": "Inspect flake outputs, locked inputs, revision metadata, or resolved flake information. Use eval for one exact value.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "default": "show",
+            "type": "string",
+            "enum": [
+              "show",
+              "metadata",
+              "info"
+            ]
+          },
+          "flakeRef": {
+            "default": ".",
+            "type": "string"
+          },
+          "json": {
+            "default": true,
+            "type": "boolean"
+          },
+          "allSystems": {
+            "default": false,
+            "type": "boolean"
+          },
+          "cwd": {
+            "description": "Working directory under an MCP workspace root.",
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "default": 1800,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "offline": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "denied"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "runId",
+          "status",
+          "summary",
+          "outputs",
+          "diagnostics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "workspace.read",
+          "process.exec",
+          "store.write",
+          "network"
+        ]
+      }
+    },
+    {
+      "name": "derivation_inspect",
+      "title": "Inspect Nix Derivation",
+      "description": "Show the build recipe for an installable or .drv path, optionally including the recursive derivation graph.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "installable": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recursive": {
+            "default": false,
+            "type": "boolean"
+          },
+          "cwd": {
+            "description": "Working directory under an MCP workspace root.",
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "default": 1800,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          }
+        },
+        "required": [
+          "installable"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "denied"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "runId",
+          "status",
+          "summary",
+          "outputs",
+          "diagnostics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "workspace.read",
+          "process.exec",
+          "store.write",
+          "network"
+        ]
+      }
+    },
+    {
+      "name": "closure_inspect",
+      "title": "Inspect Nix Closure",
+      "description": "Measure a closure, inspect references, explain a dependency chain, or compare two closures.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "denied"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "runId",
+          "status",
+          "summary",
+          "outputs",
+          "diagnostics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "workspace.read",
+          "process.exec",
+          "store.write",
+          "network"
+        ]
+      }
+    },
+    {
+      "name": "run_inspect",
+      "title": "Inspect Nix MCP Run",
+      "description": "Read status, extracted diagnostics, or bounded stdout/stderr from an earlier MCP run. Use nix log through command for unrelated derivations.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "view": {
+            "default": "summary",
+            "type": "string",
+            "enum": [
+              "summary",
+              "diagnostics",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "head": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 10000
+          },
+          "tail": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 10000
+          },
+          "grep": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "context": {
+            "default": 3,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "exitCode": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {}
+          },
+          "text": {
+            "type": "string"
+          },
+          "resources": {
+            "type": "object",
+            "properties": {
+              "stdout": {
+                "type": "string"
+              },
+              "stderr": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "stdout",
+              "stderr"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "runId",
+          "status",
+          "operation",
+          "exitCode",
+          "summary",
+          "diagnostics",
+          "text",
+          "resources"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "workspace.read"
+        ]
+      }
+    },
+    {
+      "name": "command",
+      "title": "Run Discovered Nix Operation",
+      "description": "Execute a non-interactive installed Nix operation returned by discover. Options are validated against the runtime command catalog and effect policy.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "positionals": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "options": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "cwd": {
+            "description": "Working directory under an MCP workspace root.",
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "default": 1800,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          }
+        },
+        "required": [
+          "operationId"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "denied"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "runId",
+          "status",
+          "summary",
+          "outputs",
+          "diagnostics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "com.digimuoto.nix/effects": [
+          "policy-classified"
+        ]
+      }
+    }
+  ],
+  "resources": [
+    {
+      "name": "Nix capability catalog",
+      "title": "Nix MCP capability catalog",
+      "uri": "nix://catalog",
+      "description": "First-class tools, manuals, installed Nix operations, effects, and policy availability.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Inspect Nix Workspace",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/workspace_inspect",
+      "description": "Start here in a Nix repository. Detect the flake, outputs, Nix version, deployment adapters, and the most useful next tool.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Discover Nix Capability",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/discover",
+      "description": "Find the best MCP tool or version-supported Nix operation for an intent. Use before command when no first-class tool fits.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Build Nix Installables",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/build",
+      "description": "Build one or more packages, NixOS systems, checks, or store paths. Returns output paths and a durable run ID for diagnostics.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Check Nix Flake",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/check",
+      "description": "Validate flake outputs and checks. Prefer this for repository-wide quality gates; use build for one focused output.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Run Nix Application",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/run",
+      "description": "Run a flake application without installing it. Application arguments are passed as an array after --, never through a shell.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Run in Nix Development Shell",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/develop",
+      "description": "Execute an argument-array command in a project dev shell. Use run for a flake app and build for a derivation.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Evaluate Nix Value",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/eval",
+      "description": "Inspect a Nix value without building its result. Supports flake attributes, expressions, files, typed function arguments, raw text, and JSON.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Check Nix Syntax",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/syntax_check",
+      "description": "Parse one or more Nix files without evaluating or building them. Uses nix-instantiate --parse for compatibility.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Search Nix Packages",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/search",
+      "description": "Search nixpkgs or another flake for packages. Use flake_inspect to list a project's complete output tree.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Inspect Nix Flake",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/flake_inspect",
+      "description": "Inspect flake outputs, locked inputs, revision metadata, or resolved flake information. Use eval for one exact value.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Inspect Nix Derivation",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/derivation_inspect",
+      "description": "Show the build recipe for an installable or .drv path, optionally including the recursive derivation graph.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Inspect Nix Closure",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/closure_inspect",
+      "description": "Measure a closure, inspect references, explain a dependency chain, or compare two closures.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Inspect Nix MCP Run",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/run_inspect",
+      "description": "Read status, extracted diagnostics, or bounded stdout/stderr from an earlier MCP run. Use nix log through command for unrelated derivations.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Run Discovered Nix Operation",
+      "title": "Nix tool manual",
+      "uri": "nix://manual/command",
+      "description": "Execute a non-interactive installed Nix operation returned by discover. Options are validated against the runtime command catalog and effect policy.",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "inspect-build-debug",
+      "title": "Nix workflow",
+      "uri": "nix://workflow/inspect-build-debug",
+      "mimeType": "text/markdown"
+    },
+    {
+      "name": "update-input",
+      "title": "Nix workflow",
+      "uri": "nix://workflow/update-input",
+      "mimeType": "text/markdown"
+    },
+    {
+      "name": "derivation-analysis",
+      "title": "Nix workflow",
+      "uri": "nix://workflow/derivation-analysis",
+      "mimeType": "text/markdown"
+    },
+    {
+      "name": "deployment",
+      "title": "Nix workflow",
+      "uri": "nix://workflow/deployment",
+      "mimeType": "text/markdown"
+    }
+  ],
+  "resourceTemplates": [
+    {
+      "name": "Nix tool manual",
+      "title": "Nix tool manual",
+      "uriTemplate": "nix://manual/{tool}",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Nix workflow",
+      "title": "Nix workflow",
+      "uriTemplate": "nix://workflow/{name}",
+      "mimeType": "text/markdown"
+    },
+    {
+      "name": "Nix workspace",
+      "title": "Nix workspace",
+      "uriTemplate": "nix://workspace/{id}",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Nix run",
+      "title": "Nix run metadata",
+      "uriTemplate": "nix://run/{runId}",
+      "mimeType": "application/json"
+    },
+    {
+      "name": "Nix run stream",
+      "title": "Nix run output",
+      "uriTemplate": "nix://run/{runId}/{stream}",
+      "mimeType": "text/plain"
+    }
+  ],
+  "prompts": [
+    {
+      "name": "inspect-and-build",
+      "title": "Inspect and build a Nix target",
+      "description": "Explore a workspace and build the most relevant requested output.",
+      "arguments": [
+        {
+          "name": "request",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "diagnose-failure",
+      "title": "Diagnose a Nix run",
+      "description": "Inspect structured diagnostics and then only the relevant log region.",
+      "arguments": [
+        {
+          "name": "runId",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "inspect-derivation",
+      "title": "Inspect derivation and closure",
+      "description": "Analyze a derivation recipe and its runtime closure.",
+      "arguments": [
+        {
+          "name": "installable",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "update-flake-input",
+      "title": "Update one flake input",
+      "description": "Update one lock input and verify the result.",
+      "arguments": [
+        {
+          "name": "input",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "plan-deployment",
+      "title": "Plan NixOS deployment",
+      "description": "Create, review, and optionally apply a fingerprinted deployment plan.",
+      "arguments": [
+        {
+          "name": "target",
+          "required": true
+        },
+        {
+          "name": "adapter",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "use-nix-tool",
+      "title": "Use a specific Nix tool",
+      "description": "Apply one tool according to its manual.",
+      "arguments": [
+        {
+          "name": "tool",
+          "required": true
+        },
+        {
+          "name": "request",
+          "required": true
+        }
+      ]
+    }
+  ]
+}
