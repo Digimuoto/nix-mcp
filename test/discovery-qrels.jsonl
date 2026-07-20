@@ -1,0 +1,24 @@
+{"id":"build-1","query":"build the default flake package","expected":["build"],"distractors":["run","check"]}
+{"id":"build-2","query":"dry run the NixOS system build without creating result links","expected":["build"],"distractors":["deploy_plan"]}
+{"id":"check-1","query":"run every flake quality gate before merge","expected":["check"],"distractors":["build","run"]}
+{"id":"run-1","query":"run the flake test application with a match argument","expected":["run"],"distractors":["build","develop"]}
+{"id":"develop-1","query":"execute cabal test inside the ci development shell","expected":["develop"],"distractors":["run"]}
+{"id":"eval-1","query":"evaluate one exact NixOS configuration attribute as raw text","expected":["eval"],"distractors":["derivation_inspect","flake_inspect"]}
+{"id":"syntax-1","query":"parse all nix files and report syntax errors only","expected":["syntax_check"],"distractors":["check"]}
+{"id":"search-1","query":"find the ripgrep package in nixpkgs","expected":["search"],"distractors":["flake_inspect"]}
+{"id":"flake-1","query":"show all packages apps checks and dev shells exposed by this flake","expected":["flake_inspect","workspace_inspect"],"distractors":["eval"]}
+{"id":"flake-2","query":"inspect locked flake inputs revisions and metadata","expected":["flake_inspect"],"distractors":["derivation_inspect"]}
+{"id":"drv-1","query":"show the recursive derivation builder environment and build inputs","expected":["derivation_inspect"],"distractors":["closure_inspect","eval"]}
+{"id":"closure-1","query":"why does this runtime closure depend on openssl","expected":["closure_inspect"],"distractors":["derivation_inspect"]}
+{"id":"closure-2","query":"compare closure sizes before and after the update","expected":["closure_inspect"],"distractors":["build"]}
+{"id":"logs-1","query":"extract errors from the previous MCP build run id","expected":["run_inspect"],"distractors":["command"]}
+{"id":"command-1","query":"verify the integrity of the Nix store","expected":["command","store_maintain"],"distractors":["closure_inspect"]}
+{"id":"format-1","query":"format all Nix files using nix fmt","expected":["format"],"distractors":["syntax_check"]}
+{"id":"lock-1","query":"update only the nixpkgs input in flake.lock","expected":["flake_lock"],"distractors":["build","flake_inspect"]}
+{"id":"deploy-1","query":"dry activate the deploy-rs target before production deployment","expected":["deploy_plan"],"distractors":["deploy_apply","build"]}
+{"id":"deploy-2","query":"apply the already reviewed fingerprinted deployment plan","expected":["deploy_apply"],"distractors":["deploy_plan"]}
+{"id":"workspace-1","query":"inspect this nix repository and recommend the right first operation","expected":["workspace_inspect"],"distractors":["command"]}
+{"id":"ordered-build","query":"inspect the unknown flake, then build the relevant output","expected":["workspace_inspect","build"],"distractors":["command"],"sequence":["workspace_inspect","build"]}
+{"id":"ordered-lock","query":"inspect locked inputs, update only the nixpkgs input, then verify all checks","expected":["flake_inspect","flake_lock"],"distractors":["build"],"sequence":["flake_inspect","flake_lock","check"]}
+{"id":"ordered-deploy","query":"inspect the repository, plan a dry deploy-rs activation, then apply the reviewed production plan","expected":["deploy_plan","deploy_apply"],"distractors":["build"],"sequence":["workspace_inspect","deploy_plan","deploy_apply"]}
+{"id":"ordered-analysis","query":"inspect the derivation graph and then explain its runtime closure dependencies","expected":["derivation_inspect","closure_inspect"],"distractors":["eval"],"sequence":["derivation_inspect","closure_inspect"]}

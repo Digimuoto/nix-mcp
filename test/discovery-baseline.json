@@ -1,0 +1,7 @@
+{
+  "corpusVersion": 2,
+  "recallAt5": 1,
+  "mrr": 1,
+  "orderedPrefixAccuracy": 1,
+  "distractorRejection": 1
+}

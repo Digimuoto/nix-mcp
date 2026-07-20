@@ -1,103 +1,148 @@
-# nix-mcp
+# nix-mcp v2
 
-MCP server for nix commands. Enables AI assistants to use Nix flakes for building and development.
+A discovery-first, policy-aware MCP server for Nix development, inspection, diagnostics, and deployment. Version 2 exposes a small intent-oriented surface, while `discover` and `command` cover the installed Nix CLI without giving agents an arbitrary shell.
 
-**Flake-based development only.** Uses the modern `nix` command (NOT legacy nix-shell, nix-build, nix-env).
+## Install and run
 
-## Installation
+Requires Node.js 20+ and Nix 2.18 or newer.
 
-```bash
-npm install
-npm run build
+```console
+npx -y nix-mcp@2
 ```
 
-## Usage
+Or run directly with Nix:
 
-Add to your MCP client configuration:
+```console
+nix run github:Digimuoto/nix-mcp
+```
+
+Local development:
+
+```console
+nix develop
+npm ci
+npm run verify
+```
+
+### MCP client configuration
+
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.nix]
+command = "nix"
+args = ["run", "github:Digimuoto/nix-mcp"]
+env = { NIX_MCP_ROOTS = "/absolute/workspace/path" }
+```
+
+Claude Desktop:
 
 ```json
 {
   "mcpServers": {
     "nix": {
-      "command": "npx",
-      "args": ["-y", "github:Digimuoto/nix-mcp"]
+      "command": "nix",
+      "args": ["run", "github:Digimuoto/nix-mcp"],
+      "env": { "NIX_MCP_ROOTS": "/absolute/workspace/path" }
     }
   }
 }
 ```
 
-## Prompts
+OpenCode:
 
-| Prompt | Description |
-|--------|-------------|
-| `nix-workflow` | Instructions for flake-based development |
-| `flake-template` | Templates for flake.nix (rust, python, go, nodejs) |
+```json
+{
+  "mcp": {
+    "nix": {
+      "type": "local",
+      "command": ["nix", "run", "github:Digimuoto/nix-mcp"],
+      "environment": { "NIX_MCP_ROOTS": "/absolute/workspace/path" }
+    }
+  }
+}
+```
 
-## Tools
+MCP client roots are added to the configured workspace boundary after initialization. `NIX_MCP_ROOTS` accepts colon-separated roots and is useful for clients that do not provide roots.
 
-### Core
+## Default tool catalog
 
-| Tool | Description |
-|------|-------------|
-| `build` | Build a derivation or fetch a store path |
-| `develop` | Run commands in a development shell |
-| `run` | Run a Nix application directly |
-| `search` | Search for packages |
+The safe profile advertises 14 tools:
 
-### Flake
+| Tool | Use it for |
+|---|---|
+| `workspace_inspect` | Detect the flake, outputs, Nix version, systems, and deployment adapters. |
+| `discover` | Rank first-class tools and installed advanced Nix operations for a natural-language intent. |
+| `build` | Focused builds, dry runs, output paths, overrides, builders, logs, and traces. |
+| `check` | Repository-wide flake checks, including no-build and all-systems validation. |
+| `run` | Run a flake app with a literal argument array. |
+| `develop` | Run a literal command array in a selected dev shell. |
+| `eval` | Evaluate an installable, expression, or file as typed raw/JSON output. |
+| `syntax_check` | Parse Nix files with `nix-instantiate --parse`. |
+| `search` | Search nixpkgs or another flake. |
+| `flake_inspect` | Show outputs, lock metadata, or flake info. |
+| `derivation_inspect` | Inspect builders, environments, inputs, outputs, and recursive derivation graphs. |
+| `closure_inspect` | Inspect sizes/references, explain dependencies, and compare closures. |
+| `run_inspect` | Retrieve diagnostics or bounded stdout/stderr from a durable `runId`. |
+| `command` | Execute an operation returned by `discover` through validated positional fields and options. |
 
-| Tool | Description |
-|------|-------------|
-| `flake_init` | Initialize a new flake from a template |
-| `flake_new` | Create a new flake in a new directory |
-| `flake_show` | Show flake outputs |
-| `flake_metadata` | Show flake metadata |
-| `flake_update` | Update flake inputs |
-| `flake_check` | Check a flake for issues |
-| `flake_lock` | Create/update lock file |
+Use the flow `workspace_inspect` → intent tool → `run_inspect`. Use `discover` only when the first-class catalog does not fit. Every process result includes a stable envelope with its run ID, status, redacted command, exit code, duration, outputs, diagnostics, stream metadata, summary, and valid next actions.
 
-### Evaluation & Debugging
+The server also exposes:
 
-| Tool | Description |
-|------|-------------|
-| `eval` | Evaluate a Nix expression |
-| `derivation_show` | Show derivation details |
-| `log` | Show build logs |
-| `why_depends` | Show dependency chain |
+- Resources: `nix://catalog`, `nix://manual/{tool}`, `nix://workflow/{name}`, `nix://workspace/{id}`, `nix://run/{runId}`, and `nix://run/{runId}/{stream}`.
+- Prompts: `inspect-and-build`, `diagnose-failure`, `inspect-derivation`, `update-flake-input`, and `plan-deployment`.
+- Optional MCP tasks for build, check, and deployment. Clients without task support get the same synchronous result and `runId`.
 
-### Profile
+## Policy
 
-| Tool | Description |
-|------|-------------|
-| `profile_list` | List installed packages |
-| `profile_install` | Install packages |
-| `profile_remove` | Remove packages |
-| `profile_upgrade` | Upgrade packages |
+`NIX_MCP_PROFILE` controls advertised mutation tools and execution authority:
 
-### Store
+| Profile | Added tools |
+|---|---|
+| `safe` (default) | Inspection, evaluation, builds, checks, apps, dev commands, diagnostics, and policy-classified read-only advanced commands. |
+| `developer` | `format` and `flake_lock`. |
+| `operator` | `format`, `flake_lock`, `deploy_plan`, and `deploy_apply`. |
+| `v1-compat` | Deprecated v1 aliases for migration; removed in v3. |
 
-| Tool | Description |
-|------|-------------|
-| `store_gc` | Garbage collect |
-| `store_path_info` | Query store paths |
+Additional opt-ins remain independent:
 
-### Utilities
+| Variable | Authority |
+|---|---|
+| `NIX_MCP_ALLOW_PROFILE=1` | Advertise and permit `profile_manage`. |
+| `NIX_MCP_ALLOW_STORE_MAINTENANCE=1` | Advertise store maintenance and permit destructive store operations. |
+| `NIX_MCP_ALLOW_SIGNING=1` | Permit store signing without enabling deletion, GC, repair, or optimisation. |
+| `NIX_MCP_DEPLOY_TARGETS=host1,root@host2` | Allow only these deployment targets. |
+| `NIX_MCP_ALLOW_PROVISIONING=1` | Permit nixos-anywhere application under operator policy. |
 
-| Tool | Description |
-|------|-------------|
-| `fmt` | Format Nix files |
-| `hash_path` | Compute path hash |
-| `registry_list` | List flake registries |
-| `print_dev_env` | Print dev environment |
+`command` uses the same operation effect map and cannot bypass policy. Unsupported interactive commands such as `nix repl`, editors, daemons, and TTY-only operations are discoverable as unsupported rather than executed.
 
-### Log Management
+## Deployment
 
-Output is truncated to prevent context flooding. Use these to access full logs:
+Deployments are always two-phase:
 
-| Tool | Description |
-|------|-------------|
-| `get_log` | Retrieve full output (supports grep/head/tail) |
-| `list_logs` | List available logs |
+1. `deploy_plan` resolves deploy-rs, nixos-rebuild, or nixos-anywhere from an explicit configured path, `PATH`, or the project dev shell and performs a dry operation.
+2. The plan records the adapter, target, exact command, lock hash, complete tracked/untracked source fingerprint, expiry, and warnings.
+3. `deploy_apply` accepts only `planId` and rejects failed/expired/stale plans, denied targets, or a concurrent deployment to the same workspace and target.
+
+No deployment tool is fetched implicitly. Set `NIX_MCP_DEPLOY_PATH`, `NIX_MCP_NIXOS_REBUILD_PATH`, or `NIX_MCP_NIXOS_ANYWHERE_PATH` to pin an executable explicitly.
+
+## Version awareness and safety
+
+At startup, nix-mcp detects `nix --version` and consumes `nix __dump-cli` only when its shape passes validation. A checked-in curated snapshot covers Nix 2.18–2.34. Unknown versions keep first-class tools available and surface catalog uncertainty explicitly.
+
+Processes are spawned from fixed executable names with argument arrays and `shell: false`. Working directories must remain inside MCP roots. Output is retained in a private temporary run directory for up to 50 runs, 256 MiB, or 24 hours, with oldest-first eviction. Cancellation sends SIGTERM to the process group and escalates to SIGKILL after a bounded grace period.
+
+## Verification
+
+```console
+npm run verify
+nix flake check
+```
+
+The test suite covers schemas, exact argument handling, root policy, redaction, cancellation/timeouts, retention, MCP initialization/resources/prompts/tasks, real Nix evaluation, deployment plan/apply/staleness/target/concurrency/provisioning policy, and discovery routing. The checked-in discovery corpus currently gates top-5 recall ≥ 95%, MRR ≥ 0.85, and distractor rejection ≥ 95%.
+
+See [MIGRATION.md](MIGRATION.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
